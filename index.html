@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ドローン散布計算</title>
+<link rel="manifest" href="data:application/json;base64,eyJuYW1lIjoi44OJ44Ot44O844Oz5pWj5biD6Kit566XIiwic2hvcnRfbmFtZSI6IuaVo+W4g+ioiOeulyIsInN0YXJ0X3VybCI6Ii4vIiwiZGlzcGxheSI6InN0YW5kYWxvbmUiLCJiYWNrZ3JvdW5kX2NvbG9yIjoiI2Y1ZjdmMiIsInRoZW1lX2NvbG9yIjoiIzJlN2QzMiJ9">
+<style>
+  :root{
+    --green:#2e7d32; --green-d:#1b5e20; --green-l:#e8f5e9;
+    --blue:#1565c0; --bg:#f5f7f2; --card:#ffffff; --text:#263238; --sub:#6b7a70; --border:#dde3da;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{margin:0; font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif; background:var(--bg); color:var(--text); padding-bottom:40px;}
+  header{background:linear-gradient(135deg,var(--green),var(--green-d)); color:#fff; padding:18px 16px 16px; position:sticky; top:0; z-index:10; box-shadow:0 2px 8px rgba(0,0,0,.15);}
+  header h1{margin:0; font-size:18px; font-weight:700;}
+  header p{margin:4px 0 0; font-size:12px; opacity:.85;}
+  .tabs{display:flex; gap:6px; padding:10px 12px 0;}
+  .tab{flex:1; text-align:center; padding:10px 4px; background:#fff; border:1px solid var(--border); border-bottom:none; border-radius:10px 10px 0 0; font-size:13px; font-weight:600; color:var(--sub);}
+  .tab.active{background:var(--card); color:var(--green-d); border-color:var(--green);}
+  main{padding:0 12px 20px;}
+  .card{background:var(--card); border:1px solid var(--border); border-top:none; border-radius:0 0 14px 14px; padding:16px; margin-bottom:14px; box-shadow:0 1px 3px rgba(0,0,0,.04);}
+  .card.solo{border-top:1px solid var(--border); border-radius:14px; margin-top:14px;}
+  h2{font-size:15px; margin:0 0 10px; color:var(--green-d); display:flex; align-items:center; gap:6px;}
+  label{display:block; font-size:12.5px; color:var(--sub); margin:10px 0 4px; font-weight:600;}
+  input[type=number], input[type=text], select{
+    width:100%; padding:11px 10px; font-size:16px; border:1.5px solid var(--border); border-radius:9px; background:#fafcf9; color:var(--text);
+  }
+  input:focus, select:focus{outline:none; border-color:var(--green);}
+  .row{display:flex; gap:10px;}
+  .row>div{flex:1;}
+  .btnrow{display:flex; gap:8px; margin-top:14px; flex-wrap:wrap;}
+  button{
+    border:none; border-radius:9px; padding:11px 14px; font-size:14px; font-weight:700; cursor:pointer;
+  }
+  .btn-main{background:var(--green); color:#fff; flex:1;}
+  .btn-sub{background:#eef2ec; color:var(--green-d);}
+  .btn-danger{background:#fdecea; color:#c62828;}
+  .btn-blue{background:var(--blue); color:#fff;}
+  .result{
+    margin-top:14px; background:var(--green-l); border:1.5px dashed var(--green); border-radius:10px; padding:14px;
+  }
+  .result .big{font-size:26px; font-weight:800; color:var(--green-d);}
+  .result .label{font-size:12px; color:var(--sub); margin-bottom:2px;}
+  .result .sub{font-size:13px; color:var(--text); margin-top:6px;}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px;}
+  .grid2 .box{background:#fff; border:1px solid var(--border); border-radius:9px; padding:10px;}
+  .grid2 .box .v{font-size:19px; font-weight:800; color:var(--green-d);}
+  .grid2 .box .k{font-size:11px; color:var(--sub);}
+  .chemlist{margin-top:6px;}
+  .chemitem{
+    display:flex; align-items:center; justify-content:space-between; padding:10px; border:1px solid var(--border); border-radius:9px; margin-bottom:8px; background:#fafcf9;
+  }
+  .chemitem.selected{border-color:var(--green); background:var(--green-l);}
+  .chemitem .ci-name{font-weight:700; font-size:14px;}
+  .chemitem .ci-ratio{font-size:12px; color:var(--sub);}
+  .chemitem .ci-actions{display:flex; gap:6px;}
+  .chemitem .ci-actions button{padding:6px 9px; font-size:12px;}
+  .small{font-size:11.5px; color:var(--sub); line-height:1.5; margin-top:8px;}
+  .note{background:#fff8e1; border:1px solid #ffe082; border-radius:9px; padding:10px; font-size:12px; color:#8d6e00; margin-top:10px;}
+  .toggle2{display:flex; border:1.5px solid var(--green); border-radius:9px; overflow:hidden; margin-top:6px;}
+  .toggle2 div{flex:1; text-align:center; padding:9px 0; font-size:13px; font-weight:700; color:var(--green-d); background:#fff; cursor:pointer;}
+  .toggle2 div.on{background:var(--green); color:#fff;}
+  .field-list-item{display:flex; align-items:center; gap:8px; margin-bottom:8px;}
+  .field-list-item input{flex:1;}
+  .field-list-item .fa{width:64px; flex:none;}
+  .toast{
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:#263238; color:#fff;
+    padding:10px 18px; border-radius:20px; font-size:13px; opacity:0; transition:opacity .25s; pointer-events:none; z-index:99;
+  }
+  .toast.show{opacity:1;}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🚁 ドローン散布計算</h1>
+  <p>希釈倍率・散布量を自動計算</p>
+</header>
+
+<div class="tabs">
+  <div class="tab active" id="tabBtn-calc" onclick="switchTab('calc')">散布量計算</div>
+  <div class="tab" id="tabBtn-chem" onclick="switchTab('chem')">薬剤登録</div>
+</div>
+
+<main>
+
+  <!-- ===== 計算タブ ===== -->
+  <div id="tab-calc">
+    <div class="card solo">
+      <h2>圃場情報</h2>
+      <label>圃場名</label>
+      <input type="text" id="fieldNameTop" placeholder="例: 北の田" oninput="syncTopToFieldList()">
+      <div class="btnrow">
+        <button class="btn-danger" onclick="clearTopField()">圃場名・面積をクリア</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>① 面積入力</h2>
+      <div class="row">
+        <div>
+          <label>面積 (a：アール)</label>
+          <input type="number" id="areaA" placeholder="例: 35" inputmode="decimal" oninput="calcAll(); syncTopToFieldList();">
+        </div>
+        <div>
+          <label>面積 (ha 入力も可)</label>
+          <input type="number" id="areaHa" placeholder="例: 0.35" inputmode="decimal" oninput="syncHaToA()">
+        </div>
+      </div>
+      <div class="small">aかhaどちらかに入力してください（連動します）。1ha = 100a</div>
+    </div>
+
+    <div class="card">
+      <h2>② 単位散布量</h2>
+      <label>10aあたりの散布量 (L/10a)</label>
+      <input type="number" id="rateL" value="0.8" inputmode="decimal" oninput="calcAll()">
+      <div class="small">ドローン防除の一般的な目安：8〜10L/10a（薬剤・機種により異なります）</div>
+    </div>
+
+    <div class="card">
+      <h2>③ 薬剤・希釈倍率</h2>
+      <label>登録薬剤から選択（任意）</label>
+      <select id="chemSelect" onchange="applyChemSelect()">
+        <option value="">-- 直接入力する --</option>
+      </select>
+
+      <label>希釈倍率（〇〇倍）</label>
+      <input type="number" id="dilRatio" placeholder="例: 1000" inputmode="decimal" oninput="calcAll()">
+
+      <div class="note">散布液1Lあたりの原液量 ＝ 1000mL ÷ 希釈倍率</div>
+    </div>
+
+    <div class="card">
+      <h2>④ 計算結果</h2>
+      <div class="result">
+        <div class="label">総散布液量</div>
+        <div class="big" id="rTotalSpray">-- L</div>
+        <div class="sub" id="rAreaEcho">面積: -- a</div>
+      </div>
+      <div class="grid2">
+        <div class="box">
+          <div class="v" id="rOrigVol">--</div>
+          <div class="k">必要原液量 (mL)</div>
+        </div>
+        <div class="box">
+          <div class="v" id="rOrigVolL">--</div>
+          <div class="k">必要原液量 (L)</div>
+        </div>
+        <div class="box">
+          <div class="v" id="rWaterVol">--</div>
+          <div class="k">必要水量 (L)</div>
+        </div>
+        <div class="box">
+          <div class="v" id="rTankCount">--</div>
+          <div class="k">タンク回数の目安</div>
+        </div>
+      </div>
+      <label style="margin-top:14px;">タンク容量 (L) ※回数計算用</label>
+      <input type="number" id="tankSize" value="16" inputmode="decimal" oninput="calcAll()">
+    </div>
+
+    <div class="card">
+      <h2>⑤ 複数圃場まとめ計算（任意）</h2>
+      <label>作業日</label>
+      <input type="date" id="fieldDate">
+      <div id="fieldList" style="margin-top:10px;"></div>
+      <div class="btnrow">
+        <button class="btn-sub" onclick="addFieldRow()">＋ 圃場を追加</button>
+        <button class="btn-blue" onclick="sumFields()">合計を反映</button>
+      </div>
+      <div class="btnrow">
+        <button class="btn-sub" onclick="copyFieldList(false)">圃場データをコピー</button>
+        <button class="btn-sub" onclick="copyFieldList(true)">見出し付きでコピー</button>
+      </div>
+      <div class="small">圃場ごとの面積(a)を入力して「合計を反映」を押すと、①の面積に合計値が入ります。「圃場データをコピー」で日付・圃場名・面積をTSVで保存できます。</div>
+    </div>
+
+    <div class="btnrow">
+      <button class="btn-sub" onclick="copyResult(false)">結果をコピー</button>
+      <button class="btn-sub" onclick="copyResult(true)">見出し付きでコピー</button>
+    </div>
+  </div>
+
+  <!-- ===== 薬剤登録タブ ===== -->
+  <div id="tab-chem" style="display:none;">
+    <div class="card">
+      <h2>薬剤を新規登録</h2>
+      <label>薬剤名</label>
+      <input type="text" id="newChemName" placeholder="例: トレボン乳剤">
+      <label>希釈倍率（〇〇倍）</label>
+      <input type="number" id="newChemRatio" placeholder="例: 2000" inputmode="decimal">
+      <label>メモ（任意）</label>
+      <input type="text" id="newChemMemo" placeholder="例: いもち病・カメムシ用">
+      <div class="btnrow">
+        <button class="btn-main" onclick="addChem()">登録する</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>登録済み薬剤一覧</h2>
+      <div class="chemlist" id="chemListView"></div>
+      <div class="small">「使う」を押すと計算タブに反映されます。</div>
+    </div>
+  </div>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===================== データ管理 ===================== */
+const STORAGE_KEY = 'drone_spray_chemicals_v1';
+
+function loadChems(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  // 初期サンプル
+  return [
+    {name:'エクシード', ratio:16, memo:'1回目'},
+    {name:'スタークル', ratio:32, memo:'2回目'},
+  ];
+}
+function saveChems(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(chems));
+}
+let chems = loadChems();
+let selectedChemIndex = -1;
+
+/* ===================== タブ切替 ===================== */
+function switchTab(name){
+  document.getElementById('tab-calc').style.display = name==='calc' ? 'block':'none';
+  document.getElementById('tab-chem').style.display = name==='chem' ? 'block':'none';
+  document.getElementById('tabBtn-calc').classList.toggle('active', name==='calc');
+  document.getElementById('tabBtn-chem').classList.toggle('active', name==='chem');
+  if(name==='chem') renderChemList();
+}
+
+/* ===================== 面積 a/ha 連動 ===================== */
+function syncHaToA(){
+  const ha = parseFloat(document.getElementById('areaHa').value);
+  if(!isNaN(ha)){
+    document.getElementById('areaA').value = (ha*100);
+  }
+  calcAll();
+  syncTopToFieldList();
+}
+
+/* ===================== 薬剤プルダウン ===================== */
+function renderChemSelect(){
+  const sel = document.getElementById('chemSelect');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">-- 直接入力する --</option>';
+  chems.forEach((c,i)=>{
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = `${c.name}（${c.ratio}倍）`;
+    sel.appendChild(opt);
+  });
+  if(cur !== '' && chems[cur]) sel.value = cur;
+}
+function applyChemSelect(){
+  const sel = document.getElementById('chemSelect');
+  const idx = sel.value;
+  if(idx === ''){ calcAll(); return; }
+  const c = chems[idx];
+  document.getElementById('dilRatio').value = c.ratio;
+  calcAll();
+}
+
+/* ===================== メイン計算 ===================== */
+function calcAll(){
+  const areaA = parseFloat(document.getElementById('areaA').value) || 0;
+  const rateL = parseFloat(document.getElementById('rateL').value) || 0;
+  const dil = parseFloat(document.getElementById('dilRatio').value) || 0;
+  const tank = parseFloat(document.getElementById('tankSize').value) || 0;
+
+  const totalSpray = areaA / 10 * rateL; // L
+  document.getElementById('rTotalSpray').textContent = (totalSpray>0? totalSpray.toFixed(2):'--') + ' L';
+  document.getElementById('rAreaEcho').textContent = `面積: ${areaA || '--'} a (${(areaA/100).toFixed(3)} ha) ／ 単位散布量: ${rateL || '--'} L/10a`;
+
+  let origML = '--', origL = '--', waterL = '--';
+  if(totalSpray>0 && dil>0){
+    origML = totalSpray * 1000 / dil;
+    origL = origML/1000;
+    waterL = totalSpray - origL;
+  }
+  document.getElementById('rOrigVol').textContent = origML==='--' ? '--' : origML.toFixed(0)+' mL';
+  document.getElementById('rOrigVolL').textContent = origL==='--' ? '--' : origL.toFixed(2)+' L';
+  document.getElementById('rWaterVol').textContent = waterL==='--' ? '--' : waterL.toFixed(2)+' L';
+
+  document.getElementById('rTankCount').textContent =
+    (totalSpray>0 && tank>0) ? Math.ceil(totalSpray/tank)+' 回' : '--';
+}
+
+/* ===================== 複数圃場合計 ===================== */
+function addFieldRow(name=''){
+  const wrap = document.getElementById('fieldList');
+  const row = document.createElement('div');
+  row.className = 'field-list-item';
+  row.innerHTML = `
+    <input type="text" placeholder="圃場名" value="${name}">
+    <input type="number" class="fa" placeholder="面積a" inputmode="decimal">
+    <button class="btn-danger" onclick="this.parentElement.remove()">×</button>
+  `;
+  wrap.appendChild(row);
+}
+function syncTopToFieldList(){
+  const name = document.getElementById('fieldNameTop').value;
+  const area = document.getElementById('areaA').value;
+  const wrap = document.getElementById('fieldList');
+  let firstRow = wrap.querySelector('.field-list-item');
+  if(!firstRow){
+    addFieldRow();
+    firstRow = wrap.querySelector('.field-list-item');
+  }
+  const inputs = firstRow.querySelectorAll('input');
+  inputs[0].value = name;
+  inputs[1].value = area;
+}
+function clearTopField(){
+  document.getElementById('fieldNameTop').value = '';
+  document.getElementById('areaA').value = '';
+  document.getElementById('areaHa').value = '';
+  calcAll();
+  syncTopToFieldList();
+  showToast('圃場名・面積をクリアしました');
+}
+function sumFields(){
+  const rows = document.querySelectorAll('#fieldList .field-list-item');
+  let sum = 0;
+  rows.forEach(r=>{
+    const v = parseFloat(r.querySelectorAll('input')[1].value);
+    if(!isNaN(v)) sum += v;
+  });
+  document.getElementById('areaA').value = sum.toFixed(2);
+  document.getElementById('areaHa').value = (sum/100).toFixed(4);
+  calcAll();
+  showToast(`合計 ${sum.toFixed(2)} a を反映しました`);
+}
+function copyFieldList(withHeader){
+  const date = document.getElementById('fieldDate').value || '';
+  const rows = document.querySelectorAll('#fieldList .field-list-item');
+  let lines = [];
+  if(withHeader) lines.push('日付\t圃場名\t面積(a)');
+  rows.forEach(r=>{
+    const inputs = r.querySelectorAll('input');
+    const name = inputs[0].value || '';
+    const area = inputs[1].value || '';
+    if(name || area){
+      lines.push(`${date}\t${name}\t${area}`);
+    }
+  });
+  if(lines.length === 0 || (withHeader && lines.length===1)){
+    showToast('入力された圃場がありません');
+    return;
+  }
+  const text = lines.join('\n');
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.left = '-9999px';
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  try{
+    document.execCommand('copy');
+    showToast('圃場データをコピーしました');
+  }catch(e){
+    showToast('コピーに失敗しました');
+  }
+  document.body.removeChild(ta);
+}
+// 日付の初期値を今日にする
+(function(){
+  const d = new Date();
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth()+1).padStart(2,'0');
+  const dd = String(d.getDate()).padStart(2,'0');
+  const el = document.getElementById('fieldDate');
+  if(el) el.value = `${yyyy}-${mm}-${dd}`;
+})();
+// 初期2行
+addFieldRow('');
+addFieldRow('');
+
+/* ===================== 薬剤登録 ===================== */
+function addChem(){
+  const name = document.getElementById('newChemName').value.trim();
+  const ratio = parseFloat(document.getElementById('newChemRatio').value);
+  const memo = document.getElementById('newChemMemo').value.trim();
+  if(!name || !ratio){
+    showToast('薬剤名と倍率を入力してください');
+    return;
+  }
+  chems.push({name, ratio, memo});
+  saveChems();
+  deleteArmedIndex = -1;
+  document.getElementById('newChemName').value='';
+  document.getElementById('newChemRatio').value='';
+  document.getElementById('newChemMemo').value='';
+  renderChemList();
+  renderChemSelect();
+  showToast('登録しました');
+}
+let deleteArmedIndex = -1;
+function deleteChem(i){
+  if(deleteArmedIndex !== i){
+    // 1回目タップ: 確認状態にする
+    deleteArmedIndex = i;
+    renderChemList();
+    showToast('もう一度押すと削除します');
+    return;
+  }
+  // 2回目タップ: 実際に削除
+  chems.splice(i,1);
+  deleteArmedIndex = -1;
+  saveChems();
+  renderChemList();
+  renderChemSelect();
+  showToast('削除しました');
+}
+function useChem(i){
+  document.getElementById('chemSelect').value = i;
+  document.getElementById('dilRatio').value = chems[i].ratio;
+  calcAll();
+  switchTab('calc');
+  showToast(`${chems[i].name} を反映しました`);
+}
+function renderChemList(){
+  const wrap = document.getElementById('chemListView');
+  wrap.innerHTML = '';
+  if(chems.length===0){
+    wrap.innerHTML = '<div class="small">登録された薬剤はありません</div>';
+    return;
+  }
+  chems.forEach((c,i)=>{
+    const div = document.createElement('div');
+    div.className = 'chemitem';
+    const isArmed = (deleteArmedIndex === i);
+    div.innerHTML = `
+      <div>
+        <div class="ci-name">${c.name}</div>
+        <div class="ci-ratio">${c.ratio}倍${c.memo? ' ／ '+c.memo : ''}</div>
+      </div>
+      <div class="ci-actions">
+        <button class="btn-main" onclick="useChem(${i})">使う</button>
+        <button class="${isArmed?'btn-main':'btn-danger'}" style="${isArmed?'background:#c62828;color:#fff;':''}" onclick="deleteChem(${i})">${isArmed?'本当に削除':'削除'}</button>
+      </div>
+    `;
+    wrap.appendChild(div);
+  });
+}
+
+/* ===================== コピー機能 (iOS対応) ===================== */
+function copyResult(withHeader){
+  const date = document.getElementById('fieldDate').value || '';
+  const fieldName = document.getElementById('fieldNameTop').value || '';
+  const areaA = document.getElementById('areaA').value || '';
+  const rateL = document.getElementById('rateL').value || '';
+  const dil = document.getElementById('dilRatio').value || '';
+  const total = document.getElementById('rTotalSpray').textContent;
+  const orig = document.getElementById('rOrigVol').textContent;
+  const water = document.getElementById('rWaterVol').textContent;
+
+  let text = '';
+  if(withHeader){
+    text = `日付\t圃場名\t面積(a)\t単位散布量(L/10a)\t希釈倍率\t総散布液量\t原液量\t水量\n${date}\t${fieldName}\t${areaA}\t${rateL}\t${dil}\t${total}\t${orig}\t${water}`;
+  }else{
+    text = `${date}\t${fieldName}\t${areaA}\t${rateL}\t${dil}\t${total}\t${orig}\t${water}`;
+  }
+
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.left = '-9999px';
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  try{
+    document.execCommand('copy');
+    showToast('結果をコピーしました');
+  }catch(e){
+    showToast('コピーに失敗しました');
+  }
+  document.body.removeChild(ta);
+}
+
+/* ===================== トースト ===================== */
+let toastTimer;
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=> t.classList.remove('show'), 1800);
+}
+
+/* ===================== 初期化 ===================== */
+renderChemSelect();
+renderChemList();
+calcAll();
+syncTopToFieldList();
+</script>
+</body>
+</html>
